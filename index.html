@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>✨ PokéStock — TCG Manager</title>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js">
+    </script>
+    <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+    <!-- Loading -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="spinner"></div>
+        <p>✨ กำลังโหลดข้อมูล...</p>
+    </div>
+
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="navbar-brand">
+            <i class="fas fa-bolt"></i>
+            <span>PokéStock</span>
+            <span class="storage-badge">
+                <i class="fas fa-database"></i>
+                <span id="storageSize">0 KB</span>
+            </span>
+        </div>
+        <div class="nav-links">
+            <button class="active" data-page="pos"><i class="fas fa-cash-register"></i> POS</button>
+            <button data-page="inventory"><i class="fas fa-boxes"></i> สต็อก</button>
+            <button data-page="dashboard"><i class="fas fa-chart-pie"></i> ภาพรวม</button>
+            <button data-page="settings"><i class="fas fa-cog"></i> ตั้งค่า</button>
+            <button data-page="customize"><i class="fas fa-palette"></i> ปรับแต่ง</button>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- POS -->
+        <div id="page-pos" class="page active">
+            <div class="pos-layout">
+                <div class="pos-cart" id="posCart">
+                    <h3><i class="fas fa-shopping-cart"></i> ตะกร้าสินค้า</h3>
+                    <div id="cartItems"></div>
+                    <div class="cart-total">
+                        <div class="total-row"><span>ชื่อลูกค้า:</span><input type="text" id="customerName" placeholder="ชื่อลูกค้า" /></div>
+                        <div class="total-row"><span>ส่วนลด (บาท):</span><input type="number" id="discountInput" value="0" min="0" /></div>
+                        <div class="total-row"><span>หมายเหตุ:</span><input type="text" id="orderNote" placeholder="หมายเหตุ" /></div>
+                        <div class="total-row"><span>ยอดรวม:</span><span id="cartSubtotal">0</span> บาท</div>
+                        <div class="total-row"><span>ค่าจัดส่ง:</span><span id="cartShipping">50</span> บาท</div>
+                        <div class="total-row"><span>ส่วนลด:</span><span id="cartDiscount">0</span> บาท</div>
+                        <div class="total-row grand-total"><span>ยอดสุทธิ:</span><span id="cartTotal">0</span> บาท</div>
+                        <div class="total-row">
+                            <span>รับเงิน:</span>
+                            <input type="number" id="cashReceived" value="0" min="0" />
+                            <span>เงินทอน: <strong id="changeAmount">0</strong></span>
+                        </div>
+                        <div class="flex gap-8 mt-12 flex-wrap">
+                            <button class="btn btn-success" id="confirmOrderBtn"><i class="fas fa-check"></i> ยืนยัน</button>
+                            <button class="btn btn-primary" id="generateBillBtn"><i class="fas fa-file-image"></i> บิล PNG</button>
+                            <button class="btn btn-danger" id="clearCartBtn"><i class="fas fa-trash"></i> เคลียร์</button>
+                        </div>
+                        <div class="bill-preview-wrap">
+                            <details>
+                                <summary><i class="fas fa-receipt"></i> ดูบิล Real-Time</summary>
+                                <div class="bill-preview" id="billPreview"></div>
+                            </details>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <div class="search-filter">
+                        <input type="text" id="posSearch" placeholder="🔍 ค้นหาสินค้า..." />
+                        <select id="posElement"><option value="">ธาตุทั้งหมด</option></select>
+                        <select id="posType"><option value="">ประเภททั้งหมด</option></select>
+                        <select id="posLevel"><option value="">ระดับทั้งหมด</option></select>
+                    </div>
+                    <div id="posGrid" class="product-grid"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- INVENTORY -->
+        <div id="page-inventory" class="page">
+            <h2 style="margin-bottom:20px;"><i class="fas fa-boxes" style="color:var(--primary);"></i> จัดการสินค้า</h2>
+            <div class="add-product-card">
+                <h3><i class="fas fa-plus-circle"></i> เพิ่มสินค้าใหม่</h3>
+                <div class="add-product-grid">
+                    <div class="drop-zone" id="addDropZone">
+                        <i class="fas fa-cloud-upload-alt drop-icon"></i>
+                        <p style="color:var(--text-soft);">ลากรูปมาวาง หรือคลิกเลือกไฟล์</p>
+                        <input type="file" id="addImageInput" accept="image/*" style="display:none;" />
+                        <img id="addImagePreview" style="max-width:180px;max-height:160px;display:none;border-radius:var(--radius-sm);margin-top:8px;" />
+                    </div>
+                    <div class="add-product-form">
+                        <div class="form-row">
+                            <div class="form-group"><label><i class="fas fa-tag"></i> ชื่อสินค้า</label><input type="text" id="addProductName" placeholder="เช่น Pikachu" /></div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group"><label><i class="fas fa-bolt"></i> ธาตุ</label><select id="addProductElement"></select></div>
+                            <div class="form-group"><label><i class="fas fa-layer-group"></i> ประเภท</label><select id="addProductType"></select></div>
+                            <div class="form-group"><label><i class="fas fa-star"></i> ระดับ</label><select id="addProductLevel"></select></div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group"><label><i class="fas fa-money-bill-wave"></i> ราคา (บาท)</label><input type="number" id="addProductPrice" placeholder="0" min="0" /></div>
+                        </div>
+                        <div class="flex gap-8" style="margin-top:8px;">
+                            <button class="btn btn-add-product" id="addProductBtn"><i class="fas fa-save"></i> บันทึกสินค้า</button>
+                            <button class="btn btn-primary" id="bulkAddBtn"><i class="fas fa-layer-group"></i> เพิ่มแบบรวม</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="settings-grid" style="margin-bottom:24px;">
+                <div class="settings-panel">
+                    <h4><i class="fas fa-filter"></i> จัดการธาตุ</h4>
+                    <div id="elementList" class="flex gap-8 flex-wrap" style="margin-top:6px;"></div>
+                    <div class="flex gap-8 mt-8">
+                        <input type="text" id="newElement" placeholder="ชื่อธาตุ" style="flex:1;padding:8px 16px;border:2px solid #f0edff;border-radius:var(--radius-full);font-family:var(--font);" />
+                        <button class="btn btn-primary btn-sm" id="addElementBtn"><i class="fas fa-plus"></i> เพิ่ม</button>
+                    </div>
+                </div>
+                <div class="settings-panel">
+                    <h4><i class="fas fa-tag"></i> จัดการประเภท</h4>
+                    <div id="typeList" class="flex gap-8 flex-wrap" style="margin-top:6px;"></div>
+                    <div class="flex gap-8 mt-8">
+                        <input type="text" id="newType" placeholder="ชื่อประเภท" style="flex:1;padding:8px 16px;border:2px solid #f0edff;border-radius:var(--radius-full);font-family:var(--font);" />
+                        <button class="btn btn-primary btn-sm" id="addTypeBtn"><i class="fas fa-plus"></i> เพิ่ม</button>
+                    </div>
+                </div>
+                <div class="settings-panel">
+                    <h4><i class="fas fa-layer-group"></i> จัดการระดับ</h4>
+                    <div id="levelList" class="flex gap-8 flex-wrap" style="margin-top:6px;"></div>
+                    <div class="flex gap-8 mt-8">
+                        <input type="text" id="newLevel" placeholder="ชื่อระดับ" style="flex:1;padding:8px 16px;border:2px solid #f0edff;border-radius:var(--radius-full);font-family:var(--font);" />
+                        <button class="btn btn-primary btn-sm" id="addLevelBtn"><i class="fas fa-plus"></i> เพิ่ม</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <div class="search-filter" style="margin-bottom:12px;">
+                    <input type="text" id="inventorySearch" placeholder="🔍 ค้นหาสินค้า..." />
+                    <select id="inventoryElement"><option value="">ธาตุทั้งหมด</option></select>
+                    <select id="inventoryType"><option value="">ประเภททั้งหมด</option></select>
+                    <select id="inventoryLevel"><option value="">ระดับทั้งหมด</option></select>
+                </div>
+                <table>
+                    <thead><tr><th>รูป</th><th>ชื่อ</th><th>ธาตุ</th><th>ประเภท</th><th>ระดับ</th><th>ราคา</th><th>จัดการ</th></tr></thead>
+                    <tbody id="inventoryTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- DASHBOARD -->
+        <div id="page-dashboard" class="page">
+            <div class="dashboard-header">
+                <h2><i class="fas fa-chart-pie" style="color:var(--primary);"></i> ภาพรวมร้านค้า</h2>
+                <div class="flex gap-8">
+                    <button class="btn btn-primary btn-sm" id="exportDataBtn"><i class="fas fa-download"></i> Export JSON</button>
+                    <button class="btn btn-warning btn-sm" id="importDataBtn"><i class="fas fa-upload"></i> Import JSON</button>
+                    <input type="file" id="importFileInput" accept=".json" style="display:none;" />
+                </div>
+            </div>
+
+            <!-- KPI Cards -->
+            <div class="kpi-grid" id="kpiGrid">
+                <div class="kpi-card"><div class="kpi-value" id="kpiOrders">0</div><div class="kpi-label">ออเดอร์ทั้งหมด</div></div>
+                <div class="kpi-card"><div class="kpi-value" id="kpiRevenue">0</div><div class="kpi-label">รายได้รวม (บาท)</div></div>
+                <div class="kpi-card"><div class="kpi-value" id="kpiItems">0</div><div class="kpi-label">สินค้าที่ขายได้</div></div>
+                <div class="kpi-card"><div class="kpi-value" id="kpiTodayOrders">0</div><div class="kpi-label">ออเดอร์วันนี้</div></div>
+                <div class="kpi-card"><div class="kpi-value" id="kpiTodayRevenue">0</div><div class="kpi-label">รายได้วันนี้ (บาท)</div></div>
+            </div>
+
+            <!-- Dashboard Grid: Top Products & Recent Orders -->
+            <div class="dashboard-grid">
+                <div class="dashboard-panel">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+                        <h4 style="margin:0;"><i class="fas fa-crown" style="color:var(--accent);"></i> สินค้าขายดี</h4>
+                        <select id="topProductsSelect" onchange="changeTopProductsLimit(this.value)" style="padding:4px 12px;border-radius:var(--radius-full);border:2px solid #f0edff;font-family:var(--font);font-size:13px;">
+                            <option value="5">5 อันดับ</option>
+                            <option value="10">10 อันดับ</option>
+                            <option value="20">20 อันดับ</option>
+                        </select>
+                    </div>
+                    <div id="topProductsList" class="top-products-list">
+                        <p class="text-muted">ยังไม่มีข้อมูลการขาย</p>
+                    </div>
+                </div>
+                <div class="dashboard-panel">
+                    <h4><i class="fas fa-clock" style="color:var(--secondary);"></i> ออเดอร์ล่าสุด 5 รายการ</h4>
+                    <div id="recentOrdersList" class="recent-orders-list">
+                        <p class="text-muted">ยังไม่มีออเดอร์</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Full History Toggle -->
+            <div style="margin-top:24px;text-align:center;">
+                <button class="btn btn-secondary" onclick="toggleFullHistory()"><i class="fas fa-history"></i> ดูประวัติทั้งหมด</button>
+            </div>
+            <div id="fullHistoryContainer" style="display:none;margin-top:16px;">
+                <div class="settings-panel">
+                    <div id="orderHistoryList"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SETTINGS -->
+        <div id="page-settings" class="page">
+            <h2 style="margin-bottom:16px;"><i class="fas fa-cog" style="color:var(--primary);"></i> ตั้งค่าร้าน</h2>
+            <div class="settings-grid">
+                <div class="settings-panel">
+                    <div class="form-group"><label>ชื่อร้าน</label><input type="text" id="shopName" placeholder="ชื่อร้านของคุณ" /></div>
+                    <div class="form-group">
+                        <label>โลโก้ร้าน</label>
+                        <div class="drop-zone" id="logoDropZone" style="padding:16px;">
+                            <p style="color:var(--text-soft);"><i class="fas fa-image"></i> คลิกเพื่ออัปโหลดโลโก้</p>
+                            <input type="file" id="logoInput" accept="image/*" style="display:none;" />
+                            <img id="logoPreview" style="max-width:120px;max-height:120px;display:none;border-radius:var(--radius-sm);margin-top:6px;" />
+                        </div>
+                    </div>
+                    <div class="form-group"><label>สีหลัก</label><input type="color" id="primaryColor" value="#FF85A2" /></div>
+                    <div class="form-group"><label>สีรอง</label><input type="color" id="secondaryColor" value="#A78BFA" /></div>
+                    <div class="form-group"><label>ข้อความส่วนหัว</label><textarea id="billHeader" placeholder="ข้อความส่วนหัว"></textarea></div>
+                    <div class="form-group"><label>ข้อความส่วนท้าย</label><textarea id="billFooter" placeholder="ข้อความส่วนท้าย"></textarea></div>
+                    <div class="flex gap-8 mt-8">
+                        <button class="btn btn-success" id="saveSettingsBtn"><i class="fas fa-save"></i> บันทึก</button>
+                        <button class="btn btn-primary" id="previewBillBtn"><i class="fas fa-eye"></i> ดูตัวอย่างบิล</button>
+                    </div>
+                </div>
+                <div class="settings-panel">
+                    <h4><i class="fas fa-database"></i> ข้อมูลระบบ</h4>
+                    <div id="systemInfo"></div>
+                </div>
+            </div>
+            <div class="settings-grid" style="margin-top:24px;">
+                <div class="settings-panel">
+                    <h4><i class="fas fa-clock"></i> สำรองข้อมูลอัตโนมัติ</h4>
+                    <div class="form-group">
+                        <label><input type="checkbox" id="autoBackupEnabled" /> เปิดใช้งาน</label>
+                    </div>
+                    <div class="form-group">
+                        <label>ความถี่</label>
+                        <select id="autoBackupInterval">
+                            <option value="5">ทุก 5 นาที</option>
+                            <option value="10">ทุก 10 นาที</option>
+                            <option value="30">ทุก 30 นาที</option>
+                            <option value="60">ทุก 60 นาที</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-primary" id="saveAutoBackupBtn"><i class="fas fa-save"></i> บันทึกการตั้งค่า</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- CUSTOMIZE -->
+        <div id="page-customize" class="page">
+            <h2 style="margin-bottom:16px;"><i class="fas fa-palette" style="color:var(--primary);"></i> ปรับแต่งเว็บ</h2>
+            <div class="settings-grid">
+                <div class="settings-panel">
+                    <h4><i class="fas fa-fill-drip"></i> สีสัน</h4>
+                    <div class="form-group">
+                        <label>สีหลัก (Primary)</label>
+                        <div class="color-swatch">
+                            <input type="color" id="customPrimary" value="#FF85A2" />
+                            <span id="customPrimaryLabel" style="font-size:14px;font-weight:600;">#FF85A2</span>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>สีรอง (Secondary)</label>
+                        <div class="color-swatch">
+                            <input type="color" id="customSecondary" value="#A78BFA" />
+                            <span id="customSecondaryLabel" style="font-size:14px;font-weight:600;">#A78BFA</span>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>สีพื้นหลังเริ่มต้น</label>
+                        <div class="color-swatch">
+                            <input type="color" id="customBgStart" value="#fff5f7" />
+                            <span id="customBgStartLabel" style="font-size:14px;font-weight:600;">#fff5f7</span>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>สีพื้นหลังสิ้นสุด</label>
+                        <div class="color-swatch">
+                            <input type="color" id="customBgEnd" value="#f5f0ff" />
+                            <span id="customBgEndLabel" style="font-size:14px;font-weight:600;">#f5f0ff</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="settings-panel">
+                    <h4><i class="fas fa-sliders-h"></i> รูปแบบ</h4>
+                    <div class="form-group">
+                        <label>มุมโค้ง (border-radius) <span id="radiusVal">20px</span></label>
+                        <input type="range" id="customRadius" min="4" max="40" value="20" step="1" />
+                    </div>
+                    <div class="form-group">
+                        <label>ความเข้มเงา <span id="shadowVal">16%</span></label>
+                        <input type="range" id="customShadow" min="4" max="40" value="16" step="1" />
+                    </div>
+                    <div class="form-group">
+                        <label>ขนาดตัวอักษร (พื้นฐาน) <span id="fontSizeVal">14px</span></label>
+                        <input type="range" id="customFontSize" min="12" max="20" value="14" step="1" />
+                    </div>
+                    <div class="form-group">
+                        <label>รูปแบบ Navbar</label>
+                        <select id="customNavStyle">
+                            <option value="gradient">ไล่สี (gradient)</option>
+                            <option value="solid">สีทึบ (solid)</option>
+                            <option value="glass">กระจก (glass)</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-success w-full mt-12" id="applyCustomizeBtn"><i class="fas fa-check"></i> ใช้การปรับแต่ง</button>
+                    <button class="btn btn-secondary w-full mt-8" id="resetCustomizeBtn"><i class="fas fa-undo"></i> คืนค่าเริ่มต้น</button>
+                </div>
+            </div>
+            <div style="margin-top:24px;background:var(--card-bg);border-radius:var(--radius);padding:24px;box-shadow:var(--shadow);border:2px solid rgba(167,139,250,0.08);">
+                <h4 style="margin-bottom:12px;"><i class="fas fa-eye"></i> ตัวอย่างสด</h4>
+                <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center;">
+                    <span style="background:var(--primary);padding:6px 20px;border-radius:var(--radius-full);color:#fff;font-weight:600;">ปุ่มหลัก</span>
+                    <span style="background:var(--secondary);padding:6px 20px;border-radius:var(--radius-full);color:#fff;font-weight:600;">ปุ่มรอง</span>
+                    <span style="background:var(--accent);padding:6px 20px;border-radius:var(--radius-full);color:var(--text-dark);font-weight:600;">ปุ่มเสริม</span>
+                    <div style="background:var(--card-bg);padding:12px 24px;border-radius:var(--radius);box-shadow:var(--shadow);border:2px solid var(--primary-light);">
+                        <span style="font-weight:700;">การ์ดตัวอย่าง</span>
+                        <p style="font-size:13px;color:var(--text-soft);">ข้อความตัวอย่าง</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h2 id="modalTitle">Modal</h2>
+                <button class="modal-close" id="modalClose">&times;</button>
+            </div>
+            <div id="modalBody"></div>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>
